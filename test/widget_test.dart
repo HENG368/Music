@@ -2,33 +2,196 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:listen_your_self/main.dart';
+import 'package:listen_your_self/service/audio_permission_service.dart';
+import 'package:listen_your_self/service/music_controller.dart';
+import 'package:listen_your_self/theme/app_theme.dart';
+
+class _GrantingPermissionService implements AudioPermissionService {
+  @override
+  Future<AudioAccessStatus> checkAudioAccess() async =>
+      AudioAccessStatus.granted;
+
+  @override
+  Future<AudioAccessStatus> requestAudioAccess() async =>
+      AudioAccessStatus.granted;
+
+  @override
+  Future<bool> openSystemSettings() async => true;
+}
 
 void main() {
-  testWidgets('renders the local music library', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.pump();
+  group('Welcome page & greeting sub-pages', () {
+    testWidgets('navigates forward, backward, personalizes greeting, and enters Home',
+        (WidgetTester tester) async {
+      final controller = MusicController(
+        loadPersisted: false,
+        permissionService: _GrantingPermissionService(),
+      );
+      addTearDown(controller.dispose);
 
-    expect(find.text('Listen Your Self'), findsOneWidget);
-    expect(find.text('YOUR LIBRARY'), findsNothing);
-    expect(find.text('Your music,\nyour space.'), findsNothing);
-    expect(find.text('Add music'), findsNothing);
-    expect(find.text('Your library is empty'), findsOneWidget);
-    expect(find.byTooltip('Import music'), findsOneWidget);
+      await tester.pumpWidget(MyApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome to Music App'), findsOneWidget);
+      expect(find.text('1 / 4'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Organize & Find Instantly'), findsOneWidget);
+      expect(find.text('2 / 4'), findsOneWidget);
+
+      // Go back one sub-page and verify Back button works
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 4'), findsOneWidget);
+
+      // Advance to page 4
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Tuned to Your Vibe'), findsOneWidget);
+      expect(find.text('Get Started'), findsOneWidget);
+
+      // Enter listener name and select Midnight theme
+      await tester.enterText(find.byType(TextField), 'Vanna');
+      await tester.tap(find.text('Midnight'));
+      await tester.pumpAndSettle();
+      expect(controller.settings.themeOption, AppThemeOption.midnight);
+
+      await tester.tap(find.text('Get Started'));
+      await tester.pumpAndSettle();
+
+      // Permission page appears right after Welcome
+      expect(find.text('Access Your Audio Library'), findsOneWidget);
+      await tester.tap(find.text('Allow Audio Access'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Music App'), findsOneWidget);
+      expect(find.textContaining('Vanna'), findsOneWidget);
+      expect(find.text('Recommended for you'), findsOneWidget);
+      expect(find.text('Dream Pop Mix'), findsOneWidget);
+      expect(find.text('Recently played'), findsOneWidget);
+    });
   });
 
-  testWidgets('local library search is available', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.pump();
+  group('Core Music App screens', () {
+    testWidgets('Library filters, Search matches & empty state, and Playlists work',
+        (WidgetTester tester) async {
+      final controller = MusicController(loadPersisted: false);
+      addTearDown(controller.dispose);
 
-    final search = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextField &&
-          widget.decoration?.hintText == 'Search library',
-    );
-    expect(search, findsOneWidget);
+      await tester.pumpWidget(MyApp(controller: controller));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(search, 'piano');
-    await tester.pump();
-    expect(find.text('Your library is empty'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      // Library tab & genre chip filter
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      expect(find.text('My Library'), findsOneWidget);
+      expect(find.text('Yesterday'), findsOneWidget);
+
+      await tester.tap(find.text('Chill'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sunset Lover'), findsOneWidget);
+      expect(find.text('Yesterday'), findsNothing);
+
+      // Dedicated Search screen: matching and no-results states
+      await tester.tap(find.byTooltip('Full search'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'bea');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('MATCHING SONGS'), findsOneWidget);
+      expect(find.text('Yesterday'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'zzzqqq');
+      await tester.pumpAndSettle();
+      expect(find.text('No results found'), findsOneWidget);
+      expect(find.text('Try another song title or artist.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      // Playlists tab: create playlist and open Study Focus detail
+      await tester.tap(find.text('Playlists'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your collections'), findsOneWidget);
+      expect(find.text('Study Focus'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Create playlist'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Evening Jazz');
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      expect(find.text('Evening Jazz'), findsOneWidget);
+
+      await tester.tap(find.text('Study Focus'));
+      await tester.pumpAndSettle();
+      expect(find.text('Play All'), findsOneWidget);
+      expect(find.text('Add Songs'), findsOneWidget);
+      expect(find.text('Weightless'), findsOneWidget);
+    });
+
+    testWidgets('Player, Equalizer sheet, Queue, and Settings interactions work',
+        (WidgetTester tester) async {
+      final controller = MusicController(loadPersisted: false);
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(MyApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      // Open Now Playing screen from Mini Player
+      await tester.tap(find.text('Midnight City').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Add to Playlist'), findsOneWidget);
+
+      // Open Equalizer sheet and switch preset
+      await tester.tap(find.byTooltip('Equalizer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bass Boost'), findsOneWidget);
+      await tester.tap(find.text('Bass Boost'));
+      await tester.pumpAndSettle();
+      expect(controller.settings.equalizerPreset, 'Bass Boost');
+      Navigator.of(tester.element(find.text('Equalizer'))).pop();
+      await tester.pumpAndSettle();
+
+      // Open Queue screen
+      await tester.tap(find.byTooltip('Open queue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Queue'), findsOneWidget);
+      expect(find.text('NOW PLAYING'), findsOneWidget);
+      expect(find.text('Up next'), findsOneWidget);
+      expect(find.text('Add songs to queue'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      // Open Settings screen, toggle Crossfade, and scroll to About Music
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Gapless playback'), findsOneWidget);
+
+      await tester.tap(find.byType(Switch).at(2));
+      await tester.pumpAndSettle();
+      expect(controller.settings.crossfade, isTrue);
+
+      await tester.scrollUntilVisible(
+        find.text('About Music'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Music folders'), findsOneWidget);
+      expect(find.text('About Music'), findsOneWidget);
+    });
   });
 }
