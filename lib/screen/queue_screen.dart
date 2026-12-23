@@ -53,46 +53,57 @@ class QueueScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: ListView.builder(
-                      controller: scrollController,
-                      itemCount: controller.songs.length,
-                      itemBuilder: (context, index) {
-                        final song = controller.songs[index];
-                        final queued = upNextIds.contains(song.id);
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: ArtworkTile(
-                            color: song.artColor,
-                            size: 42,
-                            borderRadius: 10,
-                          ),
-                          title: Text(
-                            song.title,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
+                    child: controller.songs.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No songs available. Import local audio files from your Library first.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: colors.textMuted,
+                                fontSize: 13.5,
+                              ),
                             ),
+                          )
+                        : ListView.builder(
+                            controller: scrollController,
+                            itemCount: controller.songs.length,
+                            itemBuilder: (context, index) {
+                              final song = controller.songs[index];
+                              final queued = upNextIds.contains(song.id);
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: ArtworkTile(
+                                  color: song.artColor,
+                                  size: 42,
+                                  borderRadius: 10,
+                                ),
+                                title: Text(
+                                  song.title,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${song.artist} · ${song.formattedDuration}',
+                                  style: TextStyle(
+                                    color: colors.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                trailing: Icon(
+                                  queued
+                                      ? Icons.check_circle_rounded
+                                      : Icons.add_circle_outline_rounded,
+                                  color: queued ? colors.accent : colors.textMuted,
+                                ),
+                                onTap: () {
+                                  controller.addToQueue(song);
+                                  Navigator.of(sheetContext).pop();
+                                },
+                              );
+                            },
                           ),
-                          subtitle: Text(
-                            '${song.artist} · ${song.formattedDuration}',
-                            style: TextStyle(
-                              color: colors.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          trailing: Icon(
-                            queued
-                                ? Icons.check_circle_rounded
-                                : Icons.add_circle_outline_rounded,
-                            color: queued ? colors.accent : colors.textMuted,
-                          ),
-                          onTap: () {
-                            controller.addToQueue(song);
-                            Navigator.of(sheetContext).pop();
-                          },
-                        );
-                      },
-                    ),
                   ),
                 ],
               ),
@@ -246,7 +257,9 @@ class QueueScreen extends StatelessWidget {
               child: upNext.isEmpty
                   ? Center(
                       child: Text(
-                        'Your queue is empty',
+                        controller.songs.isEmpty
+                            ? 'No songs available'
+                            : 'Your queue is empty',
                         style: TextStyle(
                           color: colors.textMuted,
                           fontSize: 14,

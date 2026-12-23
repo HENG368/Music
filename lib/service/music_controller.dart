@@ -25,10 +25,25 @@ class MusicController extends ChangeNotifier {
     bool loadPersisted = true,
     Random? random,
     AudioPermissionService? permissionService,
+    List<Song> initialSongs = const [],
+    List<Playlist> initialPlaylists = const [],
+    List<RecommendedMix> initialRecommendedMixes = const [],
+    Set<String> initialLikedSongIds = const {},
+    List<String> initialRecentlyPlayedIds = const [],
+    List<String> initialQueueSongIds = const [],
+    String? initialCurrentSongId,
   })  : _random = random ?? Random(),
         _permissionService =
             permissionService ?? const DeviceAudioPermissionService() {
-    _seedInitialData();
+    _initializeData(
+      initialSongs: initialSongs,
+      initialPlaylists: initialPlaylists,
+      initialRecommendedMixes: initialRecommendedMixes,
+      initialLikedSongIds: initialLikedSongIds,
+      initialRecentlyPlayedIds: initialRecentlyPlayedIds,
+      initialQueueSongIds: initialQueueSongIds,
+      initialCurrentSongId: initialCurrentSongId,
+    );
     if (loadPersisted) {
       unawaited(_loadPersistedState());
     }
@@ -60,8 +75,8 @@ class MusicController extends ChangeNotifier {
 
   Song? _currentSong;
   bool _isPlaying = false;
-  Duration _position = const Duration(minutes: 1, seconds: 12);
-  Duration _duration = const Duration(minutes: 3, seconds: 45);
+  Duration _position = Duration.zero;
+  Duration _duration = Duration.zero;
   double _volume = 0.72;
   bool _isShuffle = false;
   TrackRepeatMode _repeatMode = TrackRepeatMode.all;
@@ -124,190 +139,30 @@ class MusicController extends ChangeNotifier {
     return filterLibrarySongs(_songs, query: query, genre: genre);
   }
 
-  void _seedInitialData() {
-    _songs.addAll(const [
-      Song(
-        id: 'yesterday',
-        title: 'Yesterday',
-        artist: 'The Beatles',
-        genre: 'Rock',
-        duration: Duration(minutes: 2, seconds: 5),
-        artColor: Color(0xFF8E7F52),
-      ),
-      Song(
-        id: 'let_it_be',
-        title: 'Let It Be',
-        artist: 'The Beatles',
-        genre: 'Rock',
-        duration: Duration(minutes: 4, seconds: 3),
-        artColor: Color(0xFF4E7B73),
-      ),
-      Song(
-        id: 'midnight_city',
-        title: 'Midnight City',
-        artist: 'M83',
-        genre: 'Pop',
-        duration: Duration(minutes: 3, seconds: 45),
-        artColor: Color(0xFF7C54A8),
-      ),
-      Song(
-        id: 'sunset_lover',
-        title: 'Sunset Lover',
-        artist: 'Petit Biscuit',
-        genre: 'Chill',
-        duration: Duration(minutes: 3, seconds: 57),
-        artColor: Color(0xFFC07A56),
-      ),
-      Song(
-        id: 'yellow',
-        title: 'Yellow',
-        artist: 'Coldplay',
-        genre: 'Pop',
-        duration: Duration(minutes: 4, seconds: 27),
-        artColor: Color(0xFFA38344),
-      ),
-      Song(
-        id: 'weightless',
-        title: 'Weightless',
-        artist: 'Marconi Union',
-        genre: 'Chill',
-        duration: Duration(minutes: 8, seconds: 9),
-        artColor: Color(0xFF467E87),
-      ),
-      Song(
-        id: 'intro',
-        title: 'Intro',
-        artist: 'The xx',
-        genre: 'Chill',
-        duration: Duration(minutes: 2, seconds: 7),
-        artColor: Color(0xFF6E6888),
-      ),
-      Song(
-        id: 'holocene',
-        title: 'Holocene',
-        artist: 'Bon Iver',
-        genre: 'Chill',
-        duration: Duration(minutes: 5, seconds: 36),
-        artColor: Color(0xFF9B5F66),
-      ),
-      Song(
-        id: 'nightcall',
-        title: 'Nightcall',
-        artist: 'Kavinsky',
-        genre: 'Pop',
-        duration: Duration(minutes: 4, seconds: 18),
-        artColor: Color(0xFF6B4C9A),
-      ),
-      Song(
-        id: 'space_song',
-        title: 'Space Song',
-        artist: 'Beach House',
-        genre: 'Pop',
-        duration: Duration(minutes: 5, seconds: 20),
-        artColor: Color(0xFF565E99),
-      ),
-      Song(
-        id: 'come_together',
-        title: 'Come Together',
-        artist: 'The Beatles',
-        genre: 'Rock',
-        duration: Duration(minutes: 4, seconds: 19),
-        artColor: Color(0xFF5E7A56),
-      ),
-      Song(
-        id: 'electric_feel',
-        title: 'Electric Feel',
-        artist: 'MGMT',
-        genre: 'Pop',
-        duration: Duration(minutes: 3, seconds: 49),
-        artColor: Color(0xFFB07D42),
-      ),
-    ]);
+  void _initializeData({
+    required List<Song> initialSongs,
+    required List<Playlist> initialPlaylists,
+    required List<RecommendedMix> initialRecommendedMixes,
+    required Set<String> initialLikedSongIds,
+    required List<String> initialRecentlyPlayedIds,
+    required List<String> initialQueueSongIds,
+    required String? initialCurrentSongId,
+  }) {
+    _songs.addAll(initialSongs);
+    _likedSongIds = Set<String>.from(initialLikedSongIds);
+    _recentlyPlayedIds = List<String>.from(initialRecentlyPlayedIds);
+    _recommendedMixes.addAll(initialRecommendedMixes);
+    _playlists = List<Playlist>.from(initialPlaylists);
+    _queueSongIds = List<String>.from(initialQueueSongIds);
 
-    _likedSongIds = {
-      'midnight_city',
-      'sunset_lover',
-      'yesterday',
-      'weightless',
-      'yellow',
-    };
-
-    _recentlyPlayedIds = [
-      'midnight_city',
-      'sunset_lover',
-      'yesterday',
-      'let_it_be',
-      'yellow',
-    ];
-
-    _recommendedMixes.addAll(const [
-      RecommendedMix(
-        id: 'dream_pop',
-        title: 'Dream Pop Mix',
-        genre: 'Pop',
-        songCountLabel: '12 songs · Pop',
-        artColor: Color(0xFF7C54A8),
-        songIds: [
-          'midnight_city',
-          'yellow',
-          'nightcall',
-          'space_song',
-          'electric_feel',
-        ],
-      ),
-      RecommendedMix(
-        id: 'late_night_chill',
-        title: 'Late Night Chill',
-        genre: 'Chill',
-        songCountLabel: '10 songs · Chill',
-        artColor: Color(0xFF457B87),
-        songIds: ['sunset_lover', 'weightless', 'intro', 'holocene'],
-      ),
-      RecommendedMix(
-        id: 'classic_rock',
-        title: 'Classic Rock',
-        genre: 'Rock',
-        songCountLabel: '8 songs · Rock',
-        artColor: Color(0xFF8E7F52),
-        songIds: ['yesterday', 'let_it_be', 'come_together'],
-      ),
-    ]);
-
-    _playlists = [
-      const Playlist(
-        id: 'study_focus',
-        name: 'Study Focus',
-        artColor: Color(0xFF557594),
-        songIds: [
-          'weightless',
-          'intro',
-          'holocene',
-          'sunset_lover',
-          'space_song',
-          'midnight_city',
-          'yellow',
-          'let_it_be',
-        ],
-      ),
-      const Playlist(
-        id: 'morning_run',
-        name: 'Morning Run',
-        artColor: Color(0xFFA66B4B),
-        songIds: [
-          'midnight_city',
-          'electric_feel',
-          'nightcall',
-          'come_together',
-          'yellow',
-        ],
-      ),
-    ];
-
-    _currentSong = songById('midnight_city');
-    _duration =
-        _currentSong?.duration ?? const Duration(minutes: 3, seconds: 45);
-    _position = const Duration(minutes: 1, seconds: 12);
-    _queueSongIds = ['weightless', 'sunset_lover', 'holocene'];
+    if (initialCurrentSongId != null) {
+      _currentSong = songById(initialCurrentSongId);
+      _duration = _currentSong?.duration ?? Duration.zero;
+    } else {
+      _currentSong = null;
+      _duration = Duration.zero;
+    }
+    _position = Duration.zero;
   }
 
   Future<void> _loadPersistedState() async {

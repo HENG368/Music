@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:listen_your_self/main.dart';
+import 'package:listen_your_self/model/playlist.dart';
+import 'package:listen_your_self/model/song.dart';
 import 'package:listen_your_self/service/audio_permission_service.dart';
 import 'package:listen_your_self/service/music_controller.dart';
 import 'package:listen_your_self/theme/app_theme.dart';
@@ -19,66 +21,128 @@ class _GrantingPermissionService implements AudioPermissionService {
   Future<bool> openSystemSettings() async => true;
 }
 
+const _testSongs = [
+  Song(
+    id: 'yesterday',
+    title: 'Yesterday',
+    artist: 'The Beatles',
+    genre: 'Rock',
+    duration: Duration(minutes: 2, seconds: 5),
+    artColor: Color(0xFF8E7F52),
+  ),
+  Song(
+    id: 'midnight_city',
+    title: 'Midnight City',
+    artist: 'M83',
+    genre: 'Pop',
+    duration: Duration(minutes: 3, seconds: 45),
+    artColor: Color(0xFF7C54A8),
+  ),
+  Song(
+    id: 'sunset_lover',
+    title: 'Sunset Lover',
+    artist: 'Petit Biscuit',
+    genre: 'Chill',
+    duration: Duration(minutes: 3, seconds: 57),
+    artColor: Color(0xFFC07A56),
+  ),
+  Song(
+    id: 'weightless',
+    title: 'Weightless',
+    artist: 'Marconi Union',
+    genre: 'Chill',
+    duration: Duration(minutes: 8, seconds: 9),
+    artColor: Color(0xFF467E87),
+  ),
+];
+
 void main() {
-  group('Welcome page & greeting sub-pages', () {
-    testWidgets('navigates forward, backward, personalizes greeting, and enters Home',
-        (WidgetTester tester) async {
-      final controller = MusicController(
-        loadPersisted: false,
-        permissionService: _GrantingPermissionService(),
-      );
-      addTearDown(controller.dispose);
+  group('Welcome page & empty library state', () {
+    testWidgets(
+      'navigates welcome flow and displays No songs available when library is empty',
+      (WidgetTester tester) async {
+        final controller = MusicController(
+          loadPersisted: false,
+          permissionService: _GrantingPermissionService(),
+        );
+        addTearDown(controller.dispose);
 
-      await tester.pumpWidget(MyApp(controller: controller));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(MyApp(controller: controller));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Welcome to Music App'), findsOneWidget);
-      expect(find.text('1 / 4'), findsOneWidget);
+        expect(find.text('Welcome to Music App'), findsOneWidget);
+        expect(find.text('1 / 4'), findsOneWidget);
 
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Organize & Find Instantly'), findsOneWidget);
-      expect(find.text('2 / 4'), findsOneWidget);
-
-      // Go back one sub-page and verify Back button works
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
-      await tester.pumpAndSettle();
-      expect(find.text('1 / 4'), findsOneWidget);
-
-      // Advance to page 4
-      for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();
-      }
-      expect(find.text('Tuned to Your Vibe'), findsOneWidget);
-      expect(find.text('Get Started'), findsOneWidget);
+        expect(find.text('Organize & Find Instantly'), findsOneWidget);
+        expect(find.text('2 / 4'), findsOneWidget);
 
-      // Enter listener name and select Midnight theme
-      await tester.enterText(find.byType(TextField), 'Vanna');
-      await tester.tap(find.text('Midnight'));
-      await tester.pumpAndSettle();
-      expect(controller.settings.themeOption, AppThemeOption.midnight);
+        // Go back one sub-page and verify Back button works
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 4'), findsOneWidget);
 
-      await tester.tap(find.text('Get Started'));
-      await tester.pumpAndSettle();
+        // Advance to page 4
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(find.text('Next'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Tuned to Your Vibe'), findsOneWidget);
+        expect(find.text('Get Started'), findsOneWidget);
 
-      // Permission page appears right after Welcome
-      expect(find.text('Access Your Audio Library'), findsOneWidget);
-      await tester.tap(find.text('Allow Audio Access'));
-      await tester.pumpAndSettle();
+        // Enter listener name and select Midnight theme
+        await tester.enterText(find.byType(TextField), 'Vanna');
+        await tester.tap(find.text('Midnight'));
+        await tester.pumpAndSettle();
+        expect(controller.settings.themeOption, AppThemeOption.midnight);
 
-      expect(find.text('Music App'), findsOneWidget);
-      expect(find.textContaining('Vanna'), findsOneWidget);
-      expect(find.text('Recommended for you'), findsOneWidget);
-      expect(find.text('Dream Pop Mix'), findsOneWidget);
-      expect(find.text('Recently played'), findsOneWidget);
-    });
+        await tester.tap(find.text('Get Started'));
+        await tester.pumpAndSettle();
+
+        // Permission page appears right after Welcome
+        expect(find.text('Access Your Audio Library'), findsOneWidget);
+        await tester.tap(find.text('Allow Audio Access'));
+        await tester.pumpAndSettle();
+
+        // Home starts with no default songs and shows the empty message
+        expect(find.text('Music App'), findsOneWidget);
+        expect(find.textContaining('Vanna'), findsOneWidget);
+        expect(find.text('No songs available'), findsOneWidget);
+        expect(find.text('Import Music'), findsOneWidget);
+        expect(find.text('Yesterday'), findsNothing);
+
+        // Library tab also shows empty state
+        await tester.tap(find.text('Library'));
+        await tester.pumpAndSettle();
+        expect(find.text('My Library'), findsOneWidget);
+        expect(find.text('No songs available'), findsOneWidget);
+        expect(find.text('Import Music'), findsOneWidget);
+
+        // Search screen also shows empty state when no songs are loaded
+        await tester.tap(find.byTooltip('Full search'));
+        await tester.pumpAndSettle();
+        expect(find.text('No songs available'), findsOneWidget);
+      },
+    );
   });
 
   group('Core Music App screens', () {
     testWidgets('Library filters, Search matches & empty state, and Playlists work',
         (WidgetTester tester) async {
-      final controller = MusicController(loadPersisted: false);
+      final controller = MusicController(
+        loadPersisted: false,
+        initialSongs: _testSongs,
+        initialPlaylists: const [
+          Playlist(
+            id: 'study_focus',
+            name: 'Study Focus',
+            artColor: Color(0xFF557594),
+            songIds: ['weightless', 'sunset_lover'],
+          ),
+        ],
+        initialCurrentSongId: 'midnight_city',
+      );
       addTearDown(controller.dispose);
 
       await tester.pumpWidget(MyApp(controller: controller));
@@ -138,7 +202,12 @@ void main() {
 
     testWidgets('Player, Equalizer sheet, Queue, and Settings interactions work',
         (WidgetTester tester) async {
-      final controller = MusicController(loadPersisted: false);
+      final controller = MusicController(
+        loadPersisted: false,
+        initialSongs: _testSongs,
+        initialCurrentSongId: 'midnight_city',
+        initialQueueSongIds: const ['weightless', 'sunset_lover'],
+      );
       addTearDown(controller.dispose);
 
       await tester.pumpWidget(MyApp(controller: controller));

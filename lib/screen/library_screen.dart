@@ -200,7 +200,71 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
             ),
           ),
-          if (songs.isEmpty)
+          if (controller.songs.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 42,
+                    horizontal: 20,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.library_music_outlined,
+                        size: 36,
+                        color: colors.textMuted,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'No songs available',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Import local audio files from your device to build your library.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.textMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: () => _importMusic(context),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.accent,
+                          foregroundColor: const Color(0xFF0D0B14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 11,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 19),
+                        label: const Text(
+                          'Import Music',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else if (songs.isEmpty)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
               sliver: SliverToBoxAdapter(

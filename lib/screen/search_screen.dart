@@ -104,7 +104,52 @@ class _SearchScreenState extends State<SearchScreen> {
                 ],
               ),
             ),
-            if (matches.isEmpty)
+            if (music.songs.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 64,
+                    horizontal: 24,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: colors.border.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.library_music_outlined,
+                        size: 34,
+                        color: colors.textMuted,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'No songs available',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Import local audio files from your Library to search them here.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.textMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (matches.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
                 child: Container(

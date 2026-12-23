@@ -22,6 +22,29 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _showAllRecent = false;
 
+  Future<void> _importMusic(BuildContext context) async {
+    final controller = MusicScope.of(context);
+    final added = await controller.importLocalSongs();
+    if (!context.mounted) {
+      return;
+    }
+    if (added > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Imported $added audio track${added == 1 ? '' : 's'}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (controller.statusMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(controller.statusMessage!),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   void _openMix(BuildContext context, RecommendedMix mix) {
     final syntheticPlaylist = Playlist(
       id: mix.id,
@@ -119,90 +142,216 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                'Recommended for you',
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w700,
+          if (controller.songs.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(18, 24, 18, 24),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 48,
+                    horizontal: 24,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: colors.border.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.library_music_outlined,
+                        size: 40,
+                        color: colors.textMuted,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'No songs available',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Import local audio files from your device to start listening.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.textMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: () => _importMusic(context),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.accent,
+                          foregroundColor: const Color(0xFF0D0B14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 19),
+                        label: const Text(
+                          'Import Music',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 218,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                itemCount: controller.recommendedMixes.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 14),
-                itemBuilder: (context, index) {
-                  final mix = controller.recommendedMixes[index];
-                  return _RecommendedMixCard(
-                    mix: mix,
-                    onTap: () => _openMix(context, mix),
-                  );
-                },
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 8),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                children: [
-                  Text(
-                    'Recently played',
+            )
+          else ...[
+            if (controller.recommendedMixes.isNotEmpty) ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    'Recommended for you',
                     style: TextStyle(
                       color: colors.textPrimary,
                       fontSize: 16.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _showAllRecent = !_showAllRecent);
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 218,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    itemCount: controller.recommendedMixes.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 14),
+                    itemBuilder: (context, index) {
+                      final mix = controller.recommendedMixes[index];
+                      return _RecommendedMixCard(
+                        mix: mix,
+                        onTap: () => _openMix(context, mix),
+                      );
                     },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        _showAllRecent ? 'Show less' : 'See all',
+                  ),
+                ),
+              ),
+            ],
+            if (recent.isNotEmpty) ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 22, 18, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Text(
+                        'Recently played',
                         style: TextStyle(
-                          color: colors.accent,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
+                      const Spacer(),
+                      if (recent.length > 2)
+                        GestureDetector(
+                          onTap: () {
+                            setState(() => _showAllRecent = !_showAllRecent);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              _showAllRecent ? 'Show less' : 'See all',
+                              style: TextStyle(
+                                color: colors.accent,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
-            sliver: SliverList.builder(
-              itemCount: displayedRecent.length,
-              itemBuilder: (context, index) {
-                final song = displayedRecent[index];
-                return SongTile(
-                  song: song,
-                  onTap: () => controller.playSong(
-                    song,
-                    queueContext: recent,
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+                sliver: SliverList.builder(
+                  itemCount: displayedRecent.length,
+                  itemBuilder: (context, index) {
+                    final song = displayedRecent[index];
+                    return SongTile(
+                      song: song,
+                      onTap: () => controller.playSong(
+                        song,
+                        queueContext: recent,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ] else ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Text(
+                        'Your songs',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (widget.onOpenLibrary != null)
+                        GestureDetector(
+                          onTap: widget.onOpenLibrary,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              'See all',
+                              style: TextStyle(
+                                color: colors.accent,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                );
-              },
-            ),
-          ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+                sliver: SliverList.builder(
+                  itemCount: controller.songs.length.clamp(0, 5),
+                  itemBuilder: (context, index) {
+                    final song = controller.songs[index];
+                    return SongTile(
+                      song: song,
+                      onTap: () => controller.playSong(
+                        song,
+                        queueContext: controller.songs,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
         ],
       ),
     );

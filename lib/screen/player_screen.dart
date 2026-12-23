@@ -22,7 +22,9 @@ class PlayerScreen extends StatelessWidget {
         appBar: AppBar(),
         body: Center(
           child: Text(
-            'No track selected',
+            controller.songs.isEmpty
+                ? 'No songs available'
+                : 'No track selected',
             style: TextStyle(color: colors.textMuted),
           ),
         ),

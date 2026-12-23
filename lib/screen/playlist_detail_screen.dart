@@ -98,59 +98,70 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                   ),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: ListView.builder(
-                      controller: scrollController,
-                      itemCount: controller.songs.length,
-                      itemBuilder: (context, index) {
-                        final song = controller.songs[index];
-                        final inPlaylist = current.id == 'liked'
-                            ? controller.isLiked(song.id)
-                            : currentIds.contains(song.id);
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: ArtworkTile(
-                            color: song.artColor,
-                            size: 42,
-                            borderRadius: 10,
-                          ),
-                          title: Text(
-                            song.title,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
+                    child: controller.songs.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No songs available. Import local audio files from your Library first.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: colors.textMuted,
+                                fontSize: 13.5,
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            song.artist,
-                            style: TextStyle(
-                              color: colors.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          trailing: Icon(
-                            inPlaylist
-                                ? Icons.check_circle_rounded
-                                : Icons.add_circle_outline_rounded,
-                            color:
-                                inPlaylist ? colors.accent : colors.textMuted,
-                          ),
-                          onTap: () {
-                            if (inPlaylist) {
-                              controller.removeSongFromPlaylist(
-                                current.id,
-                                song.id,
+                          )
+                        : ListView.builder(
+                            controller: scrollController,
+                            itemCount: controller.songs.length,
+                            itemBuilder: (context, index) {
+                              final song = controller.songs[index];
+                              final inPlaylist = current.id == 'liked'
+                                  ? controller.isLiked(song.id)
+                                  : currentIds.contains(song.id);
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: ArtworkTile(
+                                  color: song.artColor,
+                                  size: 42,
+                                  borderRadius: 10,
+                                ),
+                                title: Text(
+                                  song.title,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  song.artist,
+                                  style: TextStyle(
+                                    color: colors.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                trailing: Icon(
+                                  inPlaylist
+                                      ? Icons.check_circle_rounded
+                                      : Icons.add_circle_outline_rounded,
+                                  color:
+                                      inPlaylist ? colors.accent : colors.textMuted,
+                                ),
+                                onTap: () {
+                                  if (inPlaylist) {
+                                    controller.removeSongFromPlaylist(
+                                      current.id,
+                                      song.id,
+                                    );
+                                  } else {
+                                    controller.addSongToPlaylist(
+                                      current.id,
+                                      song.id,
+                                    );
+                                  }
+                                  setState(() {});
+                                },
                               );
-                            } else {
-                              controller.addSongToPlaylist(
-                                current.id,
-                                song.id,
-                              );
-                            }
-                            setState(() {});
-                          },
-                        );
-                      },
-                    ),
+                            },
+                          ),
                   ),
                 ],
               ),
