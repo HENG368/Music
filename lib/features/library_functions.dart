@@ -16,6 +16,51 @@ const List<Color> defaultArtworkPalette = [
   Color(0xFF9B5F66),
 ];
 
+const List<Song> defaultAppSongs = [
+  Song(
+    id: 'default_harleys_in_hawaii',
+    title: 'Harleys In Hawaii',
+    artist: 'Katy Perry',
+    genre: 'Pop',
+    duration: Duration(minutes: 3, seconds: 14),
+    artColor: Color(0xFF7C54A8),
+    path: 'assets/Katy Perry - Harleys In Hawaii (Official)(M4A_128K).m4a',
+    isAsset: true,
+  ),
+  Song(
+    id: 'default_i_will_survive',
+    title: 'I Will Survive',
+    artist: 'Demi Lovato',
+    genre: 'Pop',
+    duration: Duration(minutes: 4, seconds: 6),
+    artColor: Color(0xFFC07A56),
+    path: 'assets/I Will Survive(M4A_128K).m4a',
+    isAsset: true,
+  ),
+  Song(
+    id: 'default_hong_kong',
+    title: 'Hong Kong (feat. 王菲季候風)',
+    artist: 'The Weeknd',
+    genre: 'Chill',
+    duration: Duration(minutes: 3, seconds: 43),
+    artColor: Color(0xFF457B87),
+    path:
+        'assets/The_Weeknd_Hong_Kong_feat_王菲季候風_Official_Music_VideoM4A_128K.m4a',
+    isAsset: true,
+  ),
+  Song(
+    id: 'default_mashup_jr_stit',
+    title: 'Hate That I Made You Love Me (Mashup)',
+    artist: 'Jr Stit',
+    genre: 'Chill',
+    duration: Duration(minutes: 3, seconds: 18),
+    artColor: Color(0xFF9B5F66),
+    path:
+        'assets/HATE_THAT_I_MADE_YOU_LOVE_ME_X_LET_ME_LOVE_YOU_X_WE_DON_T_TALK_ANYMORE.m4a',
+    isAsset: true,
+  ),
+];
+
 List<Song> filterLibrarySongs(
   List<Song> songs, {
   String query = '',

@@ -25,12 +25,12 @@ class MusicController extends ChangeNotifier {
     bool loadPersisted = true,
     Random? random,
     AudioPermissionService? permissionService,
-    List<Song> initialSongs = const [],
+    List<Song>? initialSongs,
     List<Playlist> initialPlaylists = const [],
     List<RecommendedMix> initialRecommendedMixes = const [],
     Set<String> initialLikedSongIds = const {},
     List<String> initialRecentlyPlayedIds = const [],
-    List<String> initialQueueSongIds = const [],
+    List<String>? initialQueueSongIds,
     String? initialCurrentSongId,
   })  : _random = random ?? Random(),
         _permissionService =
@@ -74,6 +74,7 @@ class MusicController extends ChangeNotifier {
   final List<String> _historyIds = [];
 
   Song? _currentSong;
+  String? _loadedAudioSongId;
   bool _isPlaying = false;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
@@ -140,28 +141,41 @@ class MusicController extends ChangeNotifier {
   }
 
   void _initializeData({
-    required List<Song> initialSongs,
+    required List<Song>? initialSongs,
     required List<Playlist> initialPlaylists,
     required List<RecommendedMix> initialRecommendedMixes,
     required Set<String> initialLikedSongIds,
     required List<String> initialRecentlyPlayedIds,
-    required List<String> initialQueueSongIds,
+    required List<String>? initialQueueSongIds,
     required String? initialCurrentSongId,
   }) {
-    _songs.addAll(initialSongs);
+    final usesDefaultSongs = initialSongs == null;
+    _songs.addAll(initialSongs ?? defaultAppSongs);
     _likedSongIds = Set<String>.from(initialLikedSongIds);
     _recentlyPlayedIds = List<String>.from(initialRecentlyPlayedIds);
     _recommendedMixes.addAll(initialRecommendedMixes);
     _playlists = List<Playlist>.from(initialPlaylists);
-    _queueSongIds = List<String>.from(initialQueueSongIds);
 
     if (initialCurrentSongId != null) {
       _currentSong = songById(initialCurrentSongId);
-      _duration = _currentSong?.duration ?? Duration.zero;
+    } else if (usesDefaultSongs && _songs.isNotEmpty) {
+      _currentSong = _songs.first;
     } else {
       _currentSong = null;
-      _duration = Duration.zero;
     }
+
+    if (initialQueueSongIds != null) {
+      _queueSongIds = List<String>.from(initialQueueSongIds);
+    } else if (usesDefaultSongs && _songs.isNotEmpty) {
+      _queueSongIds = buildDefaultQueueIds(
+        allSongs: _songs,
+        currentSongId: _currentSong?.id,
+      );
+    } else {
+      _queueSongIds = [];
+    }
+
+    _duration = _currentSong?.duration ?? Duration.zero;
     _position = Duration.zero;
   }
 
@@ -203,19 +217,19 @@ class MusicController extends ChangeNotifier {
     final player = AudioPlayer();
     _audioPlayer = player;
     _positionSub = player.positionStream.listen((pos) {
-      if (_currentSong?.isLocalFile == true) {
+      if (_currentSong?.hasAudioSource == true) {
         _position = pos;
         notifyListeners();
       }
     });
     _durationSub = player.durationStream.listen((dur) {
-      if (_currentSong?.isLocalFile == true && dur != null) {
+      if (_currentSong?.hasAudioSource == true && dur != null) {
         _duration = dur;
         notifyListeners();
       }
     });
     _playerStateSub = player.playerStateStream.listen((state) {
-      if (_currentSong?.isLocalFile == true) {
+      if (_currentSong?.hasAudioSource == true) {
         _isPlaying = state.playing;
         if (state.processingState == ProcessingState.completed) {
           unawaited(_handleTrackCompleted());
@@ -248,13 +262,17 @@ class MusicController extends ChangeNotifier {
     });
   }
 
-  Future<void> playSong(Song song, {List<Song>? queueContext}) async {
+  Future<void> playSong(
+    Song song, {
+    List<Song>? queueContext,
+    Duration initialPosition = Duration.zero,
+  }) async {
     if (_currentSong != null && _currentSong!.id != song.id) {
       _historyIds.add(_currentSong!.id);
     }
 
     _currentSong = song;
-    _position = Duration.zero;
+    _position = initialPosition;
     _duration = song.duration;
     _statusMessage = null;
     _recentlyPlayedIds = recordRecentlyPlayedId(_recentlyPlayedIds, song.id);
@@ -266,22 +284,32 @@ class MusicController extends ChangeNotifier {
       );
     }
 
-    if (song.isLocalFile && song.path != null) {
+    if (song.hasAudioSource) {
       _stopSimulation();
       try {
         final player = _ensureAudioPlayer();
         await player.stop();
-        await player.setFilePath(song.path!);
+        if (song.isAsset) {
+          await player.setAsset(song.path!);
+        } else {
+          await player.setFilePath(song.path!);
+        }
+        _loadedAudioSongId = song.id;
+        if (initialPosition > Duration.zero) {
+          await player.seek(initialPosition);
+        }
         await player.setVolume(_volume);
         _isPlaying = true;
         notifyListeners();
         unawaited(player.play());
       } catch (error) {
+        _loadedAudioSongId = null;
         _isPlaying = false;
         _statusMessage = 'Could not play "${song.title}": $error';
         notifyListeners();
       }
     } else {
+      _loadedAudioSongId = null;
       try {
         await _audioPlayer?.pause();
       } catch (_) {}
@@ -306,7 +334,11 @@ class MusicController extends ChangeNotifier {
       return;
     }
 
-    if (_currentSong!.isLocalFile) {
+    if (_currentSong!.hasAudioSource) {
+      if (_loadedAudioSongId != _currentSong!.id) {
+        await playSong(_currentSong!, initialPosition: _position);
+        return;
+      }
       final player = _ensureAudioPlayer();
       if (_isPlaying) {
         await player.pause();
@@ -337,7 +369,8 @@ class MusicController extends ChangeNotifier {
   Future<void> seek(Duration target) async {
     final clampedMs = target.inMilliseconds.clamp(0, _duration.inMilliseconds);
     _position = Duration(milliseconds: clampedMs);
-    if (_currentSong?.isLocalFile == true) {
+    if (_currentSong?.hasAudioSource == true &&
+        _loadedAudioSongId == _currentSong!.id) {
       try {
         await _audioPlayer?.seek(_position);
       } catch (_) {}
@@ -572,6 +605,7 @@ class MusicController extends ChangeNotifier {
         .toList();
     if (_currentSong?.id == song.id) {
       _stopSimulation();
+      _loadedAudioSongId = null;
       try {
         await _audioPlayer?.stop();
       } catch (_) {}

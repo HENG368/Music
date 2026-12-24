@@ -64,6 +64,7 @@ void main() {
         final controller = MusicController(
           loadPersisted: false,
           permissionService: _GrantingPermissionService(),
+          initialSongs: const [],
         );
         addTearDown(controller.dispose);
 
@@ -123,6 +124,37 @@ void main() {
         await tester.tap(find.byTooltip('Full search'));
         await tester.pumpAndSettle();
         expect(find.text('No songs available'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'loads bundled default songs on Home, Library, and MiniPlayer',
+      (WidgetTester tester) async {
+        final controller = MusicController(
+          loadPersisted: false,
+          permissionService: _GrantingPermissionService(),
+        );
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(MyApp(controller: controller));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Skip'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Not now'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Your songs'), findsOneWidget);
+        expect(find.text('Harleys In Hawaii'), findsAtLeastNWidgets(1));
+        expect(find.text('I Will Survive'), findsOneWidget);
+        expect(find.text('No songs available'), findsNothing);
+
+        await tester.tap(find.text('Library'));
+        await tester.pumpAndSettle();
+        expect(find.text('My Library'), findsOneWidget);
+        expect(find.text('Katy Perry'), findsAtLeastNWidgets(1));
+        expect(find.text('Demi Lovato'), findsOneWidget);
+        expect(find.text('The Weeknd'), findsOneWidget);
       },
     );
   });

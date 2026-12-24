@@ -12,6 +12,7 @@ class Song {
     required this.artColor,
     this.path,
     this.isLocalFile = false,
+    this.isAsset = false,
   });
 
   final String id;
@@ -22,6 +23,9 @@ class Song {
   final Color artColor;
   final String? path;
   final bool isLocalFile;
+  final bool isAsset;
+
+  bool get hasAudioSource => (isLocalFile || isAsset) && path != null;
 
   String get formattedDuration => formatCompactDuration(duration);
 
@@ -34,6 +38,7 @@ class Song {
     Color? artColor,
     String? path,
     bool? isLocalFile,
+    bool? isAsset,
   }) {
     return Song(
       id: id ?? this.id,
@@ -44,6 +49,7 @@ class Song {
       artColor: artColor ?? this.artColor,
       path: path ?? this.path,
       isLocalFile: isLocalFile ?? this.isLocalFile,
+      isAsset: isAsset ?? this.isAsset,
     );
   }
 }

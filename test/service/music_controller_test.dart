@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listen_your_self/features/library_functions.dart';
 import 'package:listen_your_self/model/song.dart';
 import 'package:listen_your_self/service/music_controller.dart';
 import 'package:listen_your_self/theme/app_theme.dart';
@@ -59,8 +60,26 @@ const _sampleSongs = [
 
 void main() {
   group('MusicController', () {
-    test('initializes empty by default without seeded demo songs', () {
-      final emptyController = MusicController(loadPersisted: false);
+    test('initializes with bundled default songs ready to play', () {
+      final controller = MusicController(loadPersisted: false);
+      addTearDown(controller.dispose);
+
+      expect(controller.songs.length, defaultAppSongs.length);
+      expect(controller.songs.every((song) => song.isAsset && song.hasAudioSource), isTrue);
+      expect(controller.currentSong?.id, defaultAppSongs.first.id);
+      expect(controller.isPlaying, isFalse);
+      expect(controller.upNextSongs.length, defaultAppSongs.length - 1);
+      expect(controller.recentlyPlayedSongs, isEmpty);
+      expect(controller.recommendedMixes, isEmpty);
+      expect(controller.playlists, isEmpty);
+      expect(controller.likedSongs, isEmpty);
+    });
+
+    test('supports initializing with an explicit empty library', () {
+      final emptyController = MusicController(
+        loadPersisted: false,
+        initialSongs: const [],
+      );
       addTearDown(emptyController.dispose);
 
       expect(emptyController.songs, isEmpty);

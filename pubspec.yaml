@@ -65,6 +65,10 @@ flutter:
   assets:
     - assets/logomusic.png
     - assets/logomusic-removebg.png
+    - "assets/Katy Perry - Harleys In Hawaii (Official)(M4A_128K).m4a"
+    - "assets/I Will Survive(M4A_128K).m4a"
+    - "assets/The_Weeknd_Hong_Kong_feat_王菲季候風_Official_Music_VideoM4A_128K.m4a"
+    - "assets/HATE_THAT_I_MADE_YOU_LOVE_ME_X_LET_ME_LOVE_YOU_X_WE_DON_T_TALK_ANYMORE.m4a"
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
